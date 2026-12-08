@@ -6,10 +6,14 @@ on:
       - main
       - beta
       - alpha
+  # Weekly full mutation test run, on the default branch only (see the mutation-baseline job)
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
 
 jobs:
   cd:
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ github.event_name == 'push' }}
     name: Build and deploy docs to GitHub Pages
     outputs:
       new_release_published: ${{ steps.release.outputs.new_release_published }}
@@ -64,3 +68,48 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # Uploads the branch's mutant results to Stryker Dashboard, where CI downloads them as the
+  # baseline of incremental mutation tests on PRs. Runs even when the cd job fails or is skipped
+  # (on schedule and workflow_dispatch, which run every mutant with --force)
+  mutation-baseline:
+    needs: cd
+    if: ${{ !cancelled() }}
+    name: Update mutation testing baseline
+    permissions:
+      contents: read
+    concurrency:
+      group: mutation-baseline-${{ github.ref_name }}
+      cancel-in-progress: false
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup repo
+        uses: actions/checkout@v7
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.21.1
+        with:
+          node-version: "24"
+          cache: true
+          run-install: true
+
+      - name: Download mutation testing baseline
+        if: ${{ github.event_name == 'push' }}
+        env:
+          BASELINE_URL: https://dashboard.stryker-mutator.io/api/reports/github.com/${{ github.repository }}/${{ github.ref_name }}
+        run: |
+          mkdir -p reports
+          if curl -sf --max-time 30 -o "$RUNNER_TEMP/stryker-baseline.json" "$BASELINE_URL"; then
+            mv "$RUNNER_TEMP/stryker-baseline.json" reports/stryker-incremental.json
+          else
+            echo "No baseline found, running every mutant"
+          fi
+
+      - name: Mutation Test
+        env:
+          STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
+          REF_NAME: ${{ github.ref_name }}
+          FORCE: ${{ github.event_name != 'push' && '--force' || '' }}
+        run: vpx stryker run --reporters clear-text,progress,dashboard --dashboard.version "$REF_NAME" $FORCE

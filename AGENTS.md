@@ -5,7 +5,7 @@ Guidance for AI coding agents working with `@nexdom/pkg-template`.
 > [!Note]
 > This repository is a **GitHub template** for NEXDOM Node.js libraries, currently shipping only a placeholder `sayHello()` export. If this repo was created _from_ the template (i.e. it's no longer `pkg-template` itself, but a real library built on top of it), revisit the ["Using this library"](#using-this-library) section below and rewrite it to describe the actual public API — it currently reflects the template's placeholder state, not a finished library.
 >
-> Also update the template's references in the AI agent setup: replace the package name (`@nexdom/pkg-template`) and the GitHub repository (`nexdom-healthtech/pkg-template`, passed to `gh` with `-R`) in [AI agents](#ai-agents), `.claude/agents/` and `.claude/skills/`; once `sayHello()` is gone, point [Adding a new export](#adding-a-new-export) to one of the library's own exports; and keep the library IDs in [Library documentation and dependencies](#library-documentation-and-dependencies) in line with the dependencies the library actually has. `git grep -n "pkg-template" -- AGENTS.md .claude` lists every reference left to replace.
+> Also update the template's references in the AI agent setup: replace the package name (`@nexdom/pkg-template`) and the GitHub repository (`nexdom-healthtech/pkg-template`, passed to `gh` with `-R`) in [AI agents](#ai-agents), `.claude/agents/` and `.claude/skills/`; once `sayHello()` is gone, point [Adding a new export](#adding-a-new-export) to one of the library's own exports; and keep the library IDs in [Library documentation and dependencies](#library-documentation-and-dependencies) in line with the dependencies the library actually has. `git grep -n "pkg-template" -- AGENTS.md .claude` lists every reference left to replace. Likewise, enable the new repo on [Stryker Dashboard](https://dashboard.stryker-mutator.io), store its API key as the `STRYKER_DASHBOARD_API_KEY` secret, and update `dashboard.project` in `stryker.config.json` and the mutation score badge in `README.md`.
 
 ## Project summary
 
@@ -82,9 +82,13 @@ vp test src/__tests__/index.test.ts --coverage --coverage.include="src/index.ts"
 vpx stryker run --mutate "src/index.ts"
 ```
 
+Mutation tests run in Stryker's [incremental mode](https://stryker-mutator.io/docs/stryker-js/incremental/): each run saves its results to `reports/stryker-incremental.json` (gitignored) and the next run only tests the mutants whose code or covering tests changed. It doesn't detect changes to anything else, such as dependencies, `vite.config.ts`, `stryker.config.json` or `src/__tests__/setup.ts`: after changing those, run `vpx stryker run --force` to test every mutant again.
+
 ### CI gate
 
-Every PR runs, in order ([.github/workflows/ci.yml](.github/workflows/ci.yml)): commitlint on the PR commits, `vp check`, `vpr depcruise`, `vp test --coverage`, `vpr test:mutations`, and the SonarQube analysis (`vpr sonar`, see [Static analysis](#static-analysis-sonarqube)). All must pass before merge.
+Every PR runs, in order ([.github/workflows/ci.yml](.github/workflows/ci.yml)): commitlint on the PR commits, `vp check`, `vpr depcruise`, `vp test --coverage`, the mutation tests, and the SonarQube analysis (`vpr sonar`, see [Static analysis](#static-analysis-sonarqube)). All must pass before merge.
+
+CI's mutation tests are incremental: they start from the results of the PR's base branch, which the `mutation-baseline` job of [.github/workflows/cd.yml](.github/workflows/cd.yml) uploads to [Stryker Dashboard](https://dashboard.stryker-mutator.io) after every push to `main`, `beta` and `alpha`, and with `--force` (every mutant) weekly on `main`. A PR that changes dependencies or config (see the list in `ci.yml`) runs every mutant, as does any PR when the baseline can't be downloaded.
 
 Before considering a change done, run the same sequence locally, except SonarQube: `vp check`, `vpr depcruise`, `vp test --coverage` and `vpr test:mutations`. Also run `vpr docs:build` if you touched `docs/`, and check new code against the rules under [Static analysis](#static-analysis-sonarqube), since SonarQube only runs in CI.
 

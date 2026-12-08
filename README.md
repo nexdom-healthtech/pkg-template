@@ -13,6 +13,8 @@
 [![Duplicated Lines (%)](https://sonar-qube-public.services-dev.nexdom.tec.br/api/project_badges/measure?project=Pkg-Template&metric=duplicated_lines_density&token=sqb_84d8b428b8b89304e3715d3506cfdbb5e216ffc3)](https://sonar-qube-public.services-dev.nexdom.tec.br/dashboard?id=Pkg-Template)
 [![Technical Debt](https://sonar-qube-public.services-dev.nexdom.tec.br/api/project_badges/measure?project=Pkg-Template&metric=software_quality_maintainability_remediation_effort&token=sqb_84d8b428b8b89304e3715d3506cfdbb5e216ffc3)](https://sonar-qube-public.services-dev.nexdom.tec.br/dashboard?id=Pkg-Template)
 
+[![Mutation testing badge](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Fnexdom-healthtech%2Fpkg-template%2Fmain)](https://dashboard.stryker-mutator.io/reports/github.com/nexdom-healthtech/pkg-template/main)
+
 [![Docs Website](https://img.shields.io/website?url=https://nexdom-healthtech.github.io/pkg-template/&label=Docs%20Website&logo=github)](https://nexdom-healthtech.github.io/pkg-template)
 
 [![semantic-release: conventionalcommits](https://img.shields.io/badge/semantic--release-conventionalcommits-e10079?logo=semantic-release)](https://github.com/semantic-release/semantic-release)
