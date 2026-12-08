@@ -18,7 +18,9 @@ All code that's going to be published in the library is inside the `src` folder.
 > [!Warning]
 > The CI pipeline runs SonarQube analysis and requires a `SONAR_TOKEN` secret to be configured in the repository settings. Without it, the `sonar` step of the workflow will fail.
 >
-> **Also, remove this comment after adding this variable.**
+> The CD pipeline uploads the mutation testing results to [Stryker Dashboard](https://dashboard.stryker-mutator.io), where CI downloads them to run only the mutants affected by each PR. This requires enabling the repository on the dashboard and configuring its API key as a `STRYKER_DASHBOARD_API_KEY` secret in the repository settings. Without it, the `mutation-baseline` job of the CD workflow will fail, and the PRs' mutation tests will run every mutant.
+>
+> **Also, remove this comment after adding these variables.**
 
 - Install dependencies:
 
@@ -62,6 +64,8 @@ vpr test:mutations
 # Or
 vp run test:mutations
 ```
+
+Mutation tests run in incremental mode: each run saves its results to `reports/stryker-incremental.json` (gitignored) and the next one only tests the mutants affected by your changes. After changing dependencies or config (`package.json`, `vite.config.ts`, `stryker.config.json`, `tsconfig.json` or `src/__tests__/setup.ts`), which incremental mode doesn't detect, run every mutant again with `vpx stryker run --force`. In CI, PRs start from the results of their base branch on [Stryker Dashboard](https://dashboard.stryker-mutator.io).
 
 - Run architecture checks:
 

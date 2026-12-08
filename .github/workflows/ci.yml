@@ -36,8 +36,31 @@ jobs:
       - name: Unit Test
         run: vp test --coverage
 
+      # Reuses the mutant results of the PR's base branch, uploaded by CD (cd.yml), so only the
+      # mutants affected by the PR run. Without a baseline, Stryker runs every mutant
+      - name: Download mutation testing baseline
+        env:
+          BASELINE_URL: https://dashboard.stryker-mutator.io/api/reports/github.com/${{ github.repository }}/${{ github.base_ref }}
+        run: |
+          mkdir -p reports
+          if curl -sf --max-time 30 -o "$RUNNER_TEMP/stryker-baseline.json" "$BASELINE_URL"; then
+            mv "$RUNNER_TEMP/stryker-baseline.json" reports/stryker-incremental.json
+          else
+            echo "No baseline found, running every mutant"
+          fi
+
+      # Incremental mode doesn't detect changes to dependencies or config, so a PR that touches
+      # them runs every mutant (--force)
       - name: Mutation Test
-        run: vpr test:mutations
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(package\.json|pnpm-lock\.yaml|vite\.config\.ts|stryker\.config\.json|tsconfig[^/]*\.json|src/__tests__/setup\.ts)$'; then
+            echo "Dependencies or config changed, running every mutant"
+            vpx stryker run --force
+          else
+            vpx stryker run
+          fi
 
       - name: Static Analysis
         run: vpr sonar -Dsonar.token=${{ secrets.SONAR_TOKEN }}
